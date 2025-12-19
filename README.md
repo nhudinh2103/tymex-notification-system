@@ -1,9 +1,9 @@
-# Notification System - Java Spring Boot
+# Simple Notification System
 
 ## Requirements
 
-Using Java or Python, implement a notification system that can:  
-- Support multiple notification channels including Email and SMS 
+Using Java or Python, implement a notification system that can:
+- Support multiple notification channels including Email and SMS
 - Select the appropriate notification channel based on user preferences (e.g., if user enables Email as their notification option, use Email)
 
 **Assumptions:** Email and SMS providers will be available via 3rd party providers, so you don’t need to write the actual code to send the notification through those channels.
@@ -98,16 +98,16 @@ For these requirements, I will apply a strategy design pattern for channel, and 
 ```mermaid
 classDiagram
     direction TB
-    
+
     NotificationDemoRunner --> NotificationService : uses
     NotificationService --> NotificationChannelStrategy : delegates to
-    
+
     NotificationChannelStrategy <|.. EmailNotificationChannel : implements
     NotificationChannelStrategy <|.. SmsNotificationChannel : implements
-    
+
     EmailNotificationChannel --> EmailProvider : uses
     SmsNotificationChannel --> SmsProvider : uses
-    
+
     EmailProvider <|.. GmailProvider : implements
     SmsProvider <|.. MobifoneProvider : implements
 
@@ -171,25 +171,86 @@ classDiagram
 - JDK 17.0.12
 - Spring boot 3.2.0
 
-## Implement
+## How to Run
 
-For simplicity, I only implement one provider for each notification channel: gmail provider for email channel and mobifone provider for sms channel.
+### Prerequisites
+- JDK 17 or higher
+- Maven 3.6 or higher
 
-This strategy pattern from my point of view is suitable for this requirement, because:
+### Build and Run
 
-**Strategy pattern - Solves channel selection:**
-- Supports multiple channels (Email, SMS) with different logic
-- Selects channels dynamically based on user preferences
-- Adding new channel = new class, no existing code changes
-- Combined benefit: Add channels independently, swap providers freely, both without breaking existing code
+1. **Build the project:**
+   ```bash
+   mvn clean install
+   ```
 
-**This design also follow SOLID principles:**
-- **Single Responsibility:** Each class has one purpose (channel sends, provider connects to API)
-- **Open/Closed:** Add new channels/providers without modifying existing code
-- **Dependency Inversion:** Depends on abstraction (EmailProvider, SmsProvider), not concrete implementations
+2. **Run the application:**
+   ```bash
+   mvn spring-boot:run
+   ```
+
+   Or run the JAR file directly:
+   ```bash
+   java -jar target/notification-system-1.0.0.jar
+   ```
+
+The application will automatically execute the demo scenarios via `NotificationDemoRunner`, demonstrating various notification scenarios including:
+- Single channel notifications (Email only, SMS only)
+- Multiple channel notifications (Email + SMS)
+- Users with no channels enabled
+- Dynamic channel preference changes
+
+### Run Tests
+
+To run the unit tests:
+```bash
+mvn test
+```
+
+## Implementation
+
+**Design Decisions:**
+- **Unified Service:** A single `NotificationService` handles all channels (not split into separate email/SMS services). This simplifies handling users with multiple channel preferences and avoids the need for an orchestrator.
+- **One Provider per Channel:** For simplicity, one provider per channel is implemented: Gmail for email, MobiFone for SMS.
+
+**Why Strategy Pattern:**
+- Extensible: add new channels/providers without modifying existing code
+- Independent: swap providers or add channels without breaking changes
+
+**SOLID Principles:**
+- **Single Responsibility:** Channel handles sending, provider handles API integration
+- **Open/Closed:** Extend via new classes, no existing code changes
+- **Dependency Inversion:** Depend on abstractions (EmailProvider, SmsProvider), not implementations
 
 **This project also adapts and integrates with spring boot:** Uses `@Component` and constructor injection for automatic dependency wiring.
 
+## Usage Example
+
+Here's a simple example of how to use the notification system:
+
+```java
+// Create a user with email notification preference
+User user = new User(
+    "user_1",
+    "Nguyen Van A",
+    "nguyenvana@example.com",
+    "+1234567890",
+    List.of(NotificationChannel.EMAIL)
+);
+
+// Create a notification
+Notification notification = new Notification(
+    "Welcome!",
+    "Thank you for joining our platform."
+);
+
+// Send notification via NotificationService
+List<NotificationResponse> results = notificationService.sendNotification(user, notification);
+```
+
+The `NotificationService` will automatically select the appropriate channel (Email in this case) based on the user's preferences and send the notification through the configured provider.
+
+## Extensibility
 
 ### How to Add New Provider
 
@@ -209,112 +270,179 @@ public class OutlookProvider implements EmailProvider { ... }
 
 ### How to Add New Notification Channel
 
-This design is also supported in case you need to add a new notification channel. For example, you want to add a new channel MESSAGING with provider telegram.
+This design is also supported in case you need to add a new notification channel. Follow these steps:
+
+1. **Create a new package** under `channels/` for your channel (e.g., `channels/messaging/`)
+2. **Add enum value** to `NotificationChannel.java` for the new channel type
+3. **Create provider interface** in the new package (e.g., `MessagingProvider.java`)
+4. **Implement concrete provider** with `@ConditionalOnProperty` annotation (e.g., `TelegramProvider.java`)
+5. **Implement channel strategy** that implements `NotificationChannelStrategy` (e.g., `MessagingNotificationChannel.java`)
+6. **Add configuration** to `application.properties` for provider selection and settings
 
 **Example - adding Messaging channel:**
 
-1. Add messaging empty package first to channels package.
+1. **Add messaging empty package** to channels package:
 
-2. Add new enum value to `NotificationChannel.java`:
+   ![Add New Channels Empty Dir](./images/1.add-new-channels-empty-dir.png)
 
-```java
-public enum NotificationChannel {
-    EMAIL("email"),
-    SMS("sms"),
-    MESSAGING("messaging");  // Add new channel
-   
-    // ...
-}
-```
+2. **Add new enum value** to `NotificationChannel.java`:
 
-3. Create new interface `MessagingProvider.java` in this new package:
+   ```java
+   public enum NotificationChannel {
+       EMAIL("email"),
+       SMS("sms"),
+       MESSAGING("messaging");  // Add new channel
 
-```java
-public interface MessagingProvider {
-    ProviderResponse sendMessage(String chatId, String message);
-    String getProviderName();
-}
-```
+       // ...
+   }
+   ```
 
-4. Create new concrete provider `TelegramProvider.java` in this new package:
+3. **Create new interface** `MessagingProvider.java` in this new package:
 
-```java
-@Component
-@ConditionalOnProperty(name = "notification.messaging.provider", havingValue = "telegram")
-public class TelegramProvider implements MessagingProvider {
-   
-    private final String apiKey;
-   
-    public TelegramProvider(
-            @Value("${notification.messaging.api-key:your_telegram_bot_token}") String apiKey) {
-        this.apiKey = apiKey;
-    }
-   
-    @Override
-    public ProviderResponse sendMessage(String chatId, String message) {
-        // Telegram Bot API logic
-        System.out.println("    [Telegram API] Sending message...");
-        return ProviderResponse.success("telegram_" + System.currentTimeMillis());
-    }
-   
-    @Override
-    public String getProviderName() {
-        return "telegram";
-    }
-}
-```
+   ```java
+   public interface MessagingProvider {
+       ProviderResponse sendMessage(String chatId, String message);
+       String getProviderName();
+   }
+   ```
 
-5. Create new concrete channel implementation `MessagingNotificationChannel.java` in this new package:
+4. **Create new concrete provider** `TelegramProvider.java` in this new package:
 
-```java
-@Component
-public class MessagingNotificationChannel implements NotificationChannelStrategy {
-   
-    private final MessagingProvider messagingProvider;
-   
-    public MessagingNotificationChannel(MessagingProvider messagingProvider) {
-        this.messagingProvider = messagingProvider;
-    }
-   
-    @Override
-    public NotificationChannel getChannelType() {
-        return NotificationChannel.MESSAGING;
-    }
-   
-    @Override
-    public NotificationResult send(User user, Notification notification) {
-        if (!validateUserData(user)) {
-            return NotificationResult.failure("messaging", "User does not have a valid chat ID");
-        }
-       
-        String message = notification.subject() + ": " + notification.message();
-        ProviderResponse response = messagingProvider.sendMessage(
-                user.getChatId(),
-                message
-        );
-       
-        if (response.success()) {
-            return NotificationResult.success("messaging", user.getChatId(),
-                    response.messageId(), messagingProvider.getProviderName());
-        }
-        return NotificationResult.failure("messaging", response.error());
-    }
-   
-    @Override
-    public boolean validateUserData(User user) {
-        return user.getChatId() != null && !user.getChatId().isEmpty();
-    }
-}
-```
+   ```java
+   @Component
+   @ConditionalOnProperty(name = "notification.messaging.provider", havingValue = "telegram")
+   public class TelegramProvider implements MessagingProvider {
 
-6. Add config to `application.properties`:
+       private final String apiKey;
+
+       public TelegramProvider(
+               @Value("${notification.messaging.api-key:your_telegram_bot_token}") String apiKey) {
+           this.apiKey = apiKey;
+       }
+
+       @Override
+       public ProviderResponse sendMessage(String chatId, String message) {
+           // Telegram Bot API logic
+           System.out.println("    [Telegram API] Sending message...");
+           return ProviderResponse.success("telegram_" + System.currentTimeMillis());
+       }
+
+       @Override
+       public String getProviderName() {
+           return "telegram";
+       }
+   }
+   ```
+
+5. **Create new concrete channel implementation** `MessagingNotificationChannel.java` in this new package:
+
+   ```java
+   @Component
+   public class MessagingNotificationChannel implements NotificationChannelStrategy {
+
+       private final MessagingProvider messagingProvider;
+
+       public MessagingNotificationChannel(MessagingProvider messagingProvider) {
+           this.messagingProvider = messagingProvider;
+       }
+
+       @Override
+       public NotificationChannel getChannelType() {
+           return NotificationChannel.MESSAGING;
+       }
+
+       @Override
+       public NotificationResponse notify(User user, Notification notification) {
+           if (!validateUserData(user)) {
+               return NotificationResponse.failure("messaging", "User does not have a valid chat ID");
+           }
+
+           String message = notification.subject() + ": " + notification.message();
+
+           System.out.printf("""
+                   [MESSAGING] Sending message to %s
+                           Subject: %s
+                           Message: %s
+                           Provider: %s
+                   """, user.getChatId(), notification.subject(), notification.message(), messagingProvider.getProviderName());
+
+           ProviderResponse response = messagingProvider.sendMessage(
+                   user.getChatId(),
+                   message
+           );
+
+           if (response.success()) {
+               return NotificationResponse.success(
+                       "messaging",
+                       user.getChatId(),
+                       response.messageId(),
+                       messagingProvider.getProviderName()
+               );
+           } else {
+               return NotificationResponse.failure("messaging", response.error());
+           }
+       }
+
+       @Override
+       public boolean validateUserData(User user) {
+           return user.getChatId() != null && !user.getChatId().isBlank();
+       }
+   }
+   ```
+
+   **Note:** This example assumes the `User` model has been extended with a `chatId` field and corresponding getter method (`getChatId()`), similar to how `email` and `phoneNumber` are handled.
+
+6. **Add config** to `application.properties`:
+
+   ```properties
+   # Messaging Provider Selection
+   notification.messaging.provider=telegram
+
+   # Messaging Provider Settings
+   notification.messaging.api-key=your_telegram_bot_token_here
+   ```
+
+## Switching Providers
+
+To switch between existing providers for a channel, update the configuration in `application.properties`:
+
+1. **Change the provider property** to the desired provider value
+2. **Update provider-specific settings** (API keys, credentials, etc.) if needed
+
+**Example - switching from Gmail to Outlook for email:**
+
+Update `application.properties`:
 
 ```properties
-# Messaging Provider Selection
-notification.messaging.provider=telegram
+# Email Provider Selection
+notification.email.provider=outlook
 
-# Messaging Provider Settings
-notification.messaging.api-key=your_telegram_bot_token_here
+# Email Provider Settings
+notification.email.api-key=your_outlook_api_key_here
+notification.email.from-address=noreply@company.com
 ```
 
+**Note:** Ensure the provider implementation (e.g., `OutlookProvider`) exists and is properly configured with `@ConditionalOnProperty`.
+
 ## Note
+### 1. Guardian input from external
+
+External systems may pass duplicate notification channels in user input, causing duplicate notifications:
+
+```java
+User user = new User(
+    "nguyen van a",
+    "Nguyen Van A",
+    "nguyenvana@example.com",
+    "+1122334455",
+    List.of(NotificationChannel.EMAIL, NotificationChannel.EMAIL, NotificationChannel.EMAIL)
+);
+```
+
+
+**Solution:** Internally, it uses `HashSet` to deduplicate channels before processing, ensuring no duplicate notifications are sent.
+
+
+![Data Structure User Config](./images/2.note-data-structure-user-config.png)
+
+This implementation still accepts collections (List or Set) as input for flexibility.
