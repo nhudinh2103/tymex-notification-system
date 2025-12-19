@@ -8,9 +8,7 @@ import com.tymex.notification.service.NotificationService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Component
 public class NotificationDemoRunner implements CommandLineRunner {
@@ -32,7 +30,6 @@ public class NotificationDemoRunner implements CommandLineRunner {
         demoSingleUserSmsOnly();
         demoUserWithBothChannels();
         demoUserWithNoChannels();
-        demoMultipleUsers();
         demoDynamicPreferenceChange();
 
         System.out.println("\n" + "#".repeat(60));
@@ -127,44 +124,9 @@ public class NotificationDemoRunner implements CommandLineRunner {
         printResults(results);
     }
 
-    private void demoMultipleUsers() {
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("DEMO 5: Send notification to MULTIPLE users");
-        System.out.println("=".repeat(60));
-
-        List<User> users = List.of(
-                new User("user_101", "Alice (Email only)", "alice@example.com",
-                        "+1111111111", List.of(NotificationChannel.EMAIL)),
-                new User("user_102", "Bob (SMS only)", "bob@example.com",
-                        "+2222222222", List.of(NotificationChannel.SMS)),
-                new User("user_103", "Charlie (Both)", "charlie@example.com",
-                        "+3333333333", List.of(NotificationChannel.EMAIL, NotificationChannel.SMS))
-        );
-
-        Notification notification = new Notification(
-                "System Maintenance",
-                "The system will be down for maintenance on Saturday from 2-4 AM."
-        );
-
-        Map<String, List<NotificationResponse>> results = new HashMap<>();
-        for (User user : users) {
-            results.put(user.getId(), notificationService.sendNotification(user, notification));
-        }
-
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("FINAL RESULTS SUMMARY");
-        System.out.println("=".repeat(60));
-        for (Map.Entry<String, List<NotificationResponse>> entry : results.entrySet()) {
-            System.out.println("\nUser " + entry.getKey() + ":");
-            for (NotificationResponse result : entry.getValue()) {
-                System.out.println("  - " + result);
-            }
-        }
-    }
-
     private void demoDynamicPreferenceChange() {
         System.out.println("\n" + "=".repeat(60));
-        System.out.println("DEMO 6: Dynamic preference change");
+        System.out.println("DEMO 5: Dynamic preference change");
         System.out.println("=".repeat(60));
 
         User user = new User(
