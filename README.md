@@ -1,5 +1,29 @@
 # Simple Notification System
 
+## Table of Contents
+
+- [Requirements](#requirements)
+- [Assumptions & simplifications](#assumptions--clarifications)
+  - [Assumptions](#assumptions)
+  - [Simplifications](#simplifications)
+- [Project Structure](#project-structure)
+  - [Summary](#summary)
+  - [Detail](#detail)
+- [High level Diagrams](#high-level-diagrams)
+  - [Class Diagrams](#class-diagrams)
+- [Implementation](#implementation)
+- [How to Run](#how-to-run)
+  - [Prerequisites](#prerequisites)
+  - [Build and Run](#build-and-run)
+  - [Run Tests](#run-tests)
+- [Usage Example](#usage-example)
+- [Extensibility](#extensibility)
+  - [How to Add New Provider](#how-to-add-new-provider)
+  - [How to Add New Notification Channel](#how-to-add-new-notification-channel)
+- [Switching Providers](#switching-providers)
+- [Note](#note)
+  - [Guardian input from external](#1-guardian-input-from-external)
+
 ## Requirements
 
 Using Java or Python, implement a notification system that can:
@@ -8,7 +32,7 @@ Using Java or Python, implement a notification system that can:
 
 **Assumptions:** Email and SMS providers will be available via 3rd party providers, so you don’t need to write the actual code to send the notification through those channels.
 
-## Assumptions & Clarifications
+## Assumptions & Simplifications
 
 ### Assumptions
 
