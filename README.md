@@ -281,11 +281,79 @@ If you want to add new provider with this design, do the following:
 
 **Example - adding Outlook:**
 
-```java
-@Component
-@ConditionalOnProperty(name = "notification.email.provider", havingValue = "outlook")
-public class OutlookProvider implements EmailProvider { ... }
-```
+1. **Create new concrete provider** `OutlookProvider.java` in the `channels/email/` package:
+
+   ```java
+   package com.tymex.notification.channels.email;
+
+   import com.tymex.notification.common.response.ProviderResponse;
+   import org.springframework.beans.factory.annotation.Value;
+   import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+   import org.springframework.stereotype.Component;
+
+   /**
+    * Outlook email provider implementation.
+    * Simulates sending emails via Outlook/Microsoft Graph API.
+    *
+    * Activated when: notification.email.provider=outlook
+    */
+   @Component
+   @ConditionalOnProperty(name = "notification.email.provider", havingValue = "outlook")
+   public class OutlookProvider implements EmailProvider {
+
+       private final String apiKey;
+       private final String fromAddress;
+
+       public OutlookProvider(
+               @Value("${notification.email.api-key:your_outlook_api_key}") String apiKey,
+               @Value("${notification.email.from-address:noreply@outlook.com}") String fromAddress) {
+           this.apiKey = apiKey;
+           this.fromAddress = fromAddress;
+           // In real implementation:
+           // GraphServiceClient client = GraphServiceClient.builder()
+           //     .authenticationProvider(authProvider).buildClient();
+       }
+
+       @Override
+       public ProviderResponse sendEmail(String to, String subject, String body) {
+           // Simulate Outlook/Microsoft Graph API call
+           // In real implementation:
+           // Message message = new Message();
+           // message.subject = subject;
+           // message.body = new ItemBody();
+           // message.body.content = body;
+           // client.users(fromAddress).sendMail(message).buildRequest().post();
+
+           System.out.printf("""
+                       [Outlook API] Sending email...
+                       [Outlook API] From: %s
+                       [Outlook API] To: %s
+                       [Outlook API] Subject: %s
+                   """, fromAddress, to, subject);
+
+           String messageId = "outlook_" + System.currentTimeMillis();
+           return ProviderResponse.success(messageId);
+       }
+
+       @Override
+       public String getProviderName() {
+           return "outlook";
+       }
+   }
+   ```
+
+2. **Update config** in `application.properties`:
+
+    To switch from Gmail to Outlook, simply change the `notification.email.provider` value from `gmail` to `outlook` and update the corresponding API key and from-address settings.
+
+   ```properties
+   # Email Provider Selection
+   notification.email.provider=outlook
+
+   # Email Provider Settings
+   notification.email.api-key=your_outlook_api_key_here
+   notification.email.from-address=noreply@company.com
+   ```
 
 ### How to Add New Notification Channel
 
