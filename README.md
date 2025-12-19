@@ -167,18 +167,30 @@ classDiagram
     }
 ```
 
-## Environment
-- JDK 17.0.12
-- Spring boot 3.2.0
+## Implementation
+
+**Design Decisions:**
+- **Unified Service:** A single `NotificationService` handles all channels (not split into separate email/SMS services). This simplifies handling users with multiple channel preferences and avoids the need for an orchestrator.
+- **One Provider per Channel:** For simplicity, one provider per channel is implemented: Gmail for email, MobiFone for SMS.
+
+**Why Strategy Pattern:**
+- Extensible: add new channels/providers without modifying existing code
+- Independent: swap providers or add channels without breaking changes
+
+**SOLID Principles:**
+- **Single Responsibility:** Channel handles sending, provider handles API integration
+- **Open/Closed:** Extend via new classes, no existing code changes
+- **Dependency Inversion:** Depend on abstractions (EmailProvider, SmsProvider), not implementations
+
+**This project also adapts and integrates with spring boot:** Uses `@Component` and constructor injection for automatic dependency wiring.
 
 ## How to Run
 
 ### Prerequisites
 - JDK 17 or higher
 - Maven 3.6 or higher
-
+- Spring Boot 3 or higher
 ### Build and Run
-
 1. **Build the project:**
    ```bash
    mvn clean install
@@ -206,23 +218,6 @@ To run the unit tests:
 ```bash
 mvn test
 ```
-
-## Implementation
-
-**Design Decisions:**
-- **Unified Service:** A single `NotificationService` handles all channels (not split into separate email/SMS services). This simplifies handling users with multiple channel preferences and avoids the need for an orchestrator.
-- **One Provider per Channel:** For simplicity, one provider per channel is implemented: Gmail for email, MobiFone for SMS.
-
-**Why Strategy Pattern:**
-- Extensible: add new channels/providers without modifying existing code
-- Independent: swap providers or add channels without breaking changes
-
-**SOLID Principles:**
-- **Single Responsibility:** Channel handles sending, provider handles API integration
-- **Open/Closed:** Extend via new classes, no existing code changes
-- **Dependency Inversion:** Depend on abstractions (EmailProvider, SmsProvider), not implementations
-
-**This project also adapts and integrates with spring boot:** Uses `@Component` and constructor injection for automatic dependency wiring.
 
 ## Usage Example
 
